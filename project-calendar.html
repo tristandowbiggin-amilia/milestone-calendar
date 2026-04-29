@@ -1,0 +1,417 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Data Migration Calendar</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet" />
+<style>
+  :root {
+    --ink: #1a1814;
+    --ink2: #4a4740;
+    --ink3: #8a8680;
+    --paper: #faf8f4;
+    --paper2: #f2efe8;
+    --paper3: #e8e4da;
+    --accent: #c0392b;
+    --line: rgba(26,24,20,0.10);
+    --radius: 4px;
+    --font-display: 'DM Serif Display', Georgia, serif;
+    --font-body: 'DM Sans', system-ui, sans-serif;
+  }
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { min-height: 100vh; background: var(--paper); color: var(--ink); font-family: var(--font-body); font-size: 15px; }
+  .app { display: grid; grid-template-columns: 360px 1fr; min-height: 100vh; }
+  .sidebar { background: var(--paper2); border-right: 1px solid var(--line); padding: 2.5rem 2rem; display: flex; flex-direction: column; }
+  .main { padding: 2.5rem 2.5rem; overflow-y: auto; }
+
+  .brand { display: flex; align-items: center; gap: 10px; margin-bottom: 2.5rem; }
+  .brand-icon { width: 32px; height: 32px; background: var(--ink); border-radius: 2px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+  .brand-icon svg { width: 16px; height: 16px; fill: none; stroke: var(--paper); stroke-width: 1.5; }
+  .brand-name { font-family: var(--font-display); font-size: 15px; color: var(--ink); letter-spacing: 0.02em; }
+
+  .form-section { margin-bottom: 1.75rem; }
+  .form-label { font-size: 10px; font-weight: 500; text-transform: uppercase; letter-spacing: 0.12em; color: var(--ink3); margin-bottom: 8px; display: block; }
+  .form-input { width: 100%; background: var(--paper); border: 1px solid var(--paper3); border-radius: var(--radius); padding: 9px 12px; font-family: var(--font-body); font-size: 14px; color: var(--ink); outline: none; transition: border-color 0.15s; }
+  .form-input:focus { border-color: var(--ink2); }
+  .form-input::placeholder { color: var(--ink3); }
+
+  .milestones-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+  .section-title { font-size: 10px; font-weight: 500; text-transform: uppercase; letter-spacing: 0.12em; color: var(--ink3); }
+  .add-btn { font-size: 11px; font-weight: 500; color: var(--ink2); background: none; border: 1px solid var(--paper3); border-radius: var(--radius); padding: 4px 10px; cursor: pointer; transition: all 0.15s; }
+  .add-btn:hover { background: var(--paper3); }
+  .add-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+
+  .milestone-list { display: flex; flex-direction: column; gap: 8px; overflow-y: auto; }
+  .milestone-item { background: var(--paper); border: 1px solid var(--paper3); border-radius: var(--radius); padding: 10px 12px; flex-shrink: 0; }
+  .milestone-item-header { display: flex; align-items: center; gap: 6px; margin-bottom: 8px; }
+  .mil-color { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+  .mil-label-input { flex: 1; background: none; border: none; font-family: var(--font-body); font-size: 13px; font-weight: 500; color: var(--ink); outline: none; min-width: 0; }
+  .mil-label-input::placeholder { color: var(--ink3); font-weight: 400; }
+  .mil-remove { background: none; border: none; cursor: pointer; color: var(--ink3); font-size: 16px; line-height: 1; padding: 0 2px; opacity: 0.6; transition: opacity 0.15s; }
+  .mil-remove:hover { opacity: 1; color: var(--accent); }
+
+  .date-range-row { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  .date-col { display: flex; flex-direction: column; gap: 3px; }
+  .mil-date-label { font-size: 10px; color: var(--ink3); }
+  .mil-date-input { width: 100%; background: var(--paper2); border: 1px solid var(--paper3); border-radius: 3px; padding: 5px 6px; font-family: var(--font-body); font-size: 11px; color: var(--ink); outline: none; }
+  .mil-date-input:focus { border-color: var(--ink3); }
+  .range-hint { font-size: 10px; color: var(--ink3); margin-top: 4px; font-style: italic; }
+
+  .sidebar-footer { margin-top: auto; padding-top: 2rem; border-top: 1px solid var(--line); display: flex; flex-direction: column; gap: 8px; }
+  .share-btn { width: 100%; background: var(--ink); color: var(--paper); border: none; border-radius: var(--radius); padding: 11px; font-family: var(--font-body); font-size: 13px; font-weight: 500; cursor: pointer; transition: background 0.15s; letter-spacing: 0.02em; display: flex; align-items: center; justify-content: center; gap: 8px; }
+  .share-btn:hover { background: var(--ink2); }
+  .link-box { display: none; flex-direction: column; gap: 6px; }
+  .link-box.visible { display: flex; }
+  .link-row { display: flex; gap: 6px; }
+  .link-input { flex: 1; background: var(--paper); border: 1px solid var(--paper3); border-radius: var(--radius); padding: 7px 10px; font-size: 11px; color: var(--ink2); outline: none; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .copy-btn { background: none; border: 1px solid var(--paper3); border-radius: var(--radius); padding: 7px 12px; font-family: var(--font-body); font-size: 12px; font-weight: 500; color: var(--ink2); cursor: pointer; white-space: nowrap; transition: all 0.15s; }
+  .copy-btn:hover { background: var(--paper3); }
+  .copy-btn.copied { border-color: #1e8449; color: #1e8449; }
+  .link-hint { font-size: 11px; color: var(--ink3); line-height: 1.5; }
+
+  /* Calendar */
+  .cal-header { margin-bottom: 2rem; }
+  .cal-project { font-family: var(--font-display); font-size: 32px; color: var(--ink); line-height: 1.15; margin-bottom: 4px; }
+  .months-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 1.5rem; }
+  .month-card { background: var(--paper2); border: 1px solid var(--line); border-radius: 6px; padding: 1rem 1rem 1.25rem; }
+  .month-name { font-family: var(--font-display); font-size: 14px; color: var(--ink); margin-bottom: 12px; }
+  .day-names { display: grid; grid-template-columns: repeat(7, 1fr); margin-bottom: 4px; }
+  .day-name-cell { font-size: 10px; text-align: center; color: var(--ink3); font-weight: 500; letter-spacing: 0.05em; padding-bottom: 4px; }
+  .days-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 2px; }
+
+  .day-cell { aspect-ratio: 1; display: flex; align-items: center; justify-content: center; border-radius: 3px; font-size: 11px; color: var(--ink2); position: relative; cursor: default; overflow: visible; }
+  .day-cell.today::after { content: ''; position: absolute; bottom: 2px; left: 50%; transform: translateX(-50%); width: 3px; height: 3px; border-radius: 50%; background: var(--ink3); }
+
+  /* Range cells */
+  .day-cell.range-start { border-radius: 3px 0 0 3px; }
+  .day-cell.range-mid { border-radius: 0; }
+  .day-cell.range-end { border-radius: 0 3px 3px 0; }
+  .day-cell.range-single { border-radius: 3px; }
+  .day-cell.has-milestone { color: #fff; font-weight: 500; }
+
+  /* Multi-milestone: split cell diagonally using stacked indicators */
+  .day-cell.multi { padding: 0; }
+  .multi-stack { width: 100%; height: 100%; display: flex; flex-direction: column; border-radius: 3px; overflow: hidden; }
+  .multi-seg { flex: 1; display: flex; align-items: center; justify-content: center; font-size: 10px; font-weight: 500; color: #fff; }
+
+  /* Tooltip */
+  .mil-tooltip { display: none; position: absolute; bottom: calc(100% + 6px); left: 50%; transform: translateX(-50%); background: var(--ink); color: var(--paper); font-size: 11px; white-space: nowrap; padding: 5px 9px; border-radius: 3px; z-index: 100; pointer-events: none; line-height: 1.6; text-align: left; }
+  .mil-tooltip::after { content: ''; position: absolute; top: 100%; left: 50%; transform: translateX(-50%); border: 4px solid transparent; border-top-color: var(--ink); }
+  .day-cell:hover .mil-tooltip { display: block; }
+
+  /* Legend */
+  .legend { margin-top: 2rem; display: flex; flex-direction: column; border: 1px solid var(--line); border-radius: 6px; overflow: hidden; }
+  .legend-title { font-size: 10px; font-weight: 500; text-transform: uppercase; letter-spacing: 0.12em; color: var(--ink3); padding: 12px 16px 10px; background: var(--paper2); border-bottom: 1px solid var(--line); }
+  .legend-item { display: flex; align-items: center; gap: 12px; padding: 10px 16px; border-bottom: 1px solid var(--line); background: var(--paper); }
+  .legend-item:last-child { border-bottom: none; }
+  .legend-dot { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; }
+  .legend-text { flex: 1; font-size: 13px; color: var(--ink); }
+  .legend-dates { font-size: 12px; color: var(--ink3); }
+
+  .empty-state { display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 300px; color: var(--ink3); text-align: center; gap: 8px; }
+  .loaded-banner { display: none; background: #e8f6ed; border: 1px solid #a8d5b5; border-radius: var(--radius); padding: 8px 14px; font-size: 12px; color: #1e8449; margin-bottom: 1.25rem; }
+  .loaded-banner.visible { display: block; }
+</style>
+</head>
+<body>
+<div class="app">
+  <aside class="sidebar">
+    <div class="brand">
+      <div class="brand-icon">
+        <svg viewBox="0 0 16 16"><rect x="2" y="2" width="5" height="5" rx="1"/><rect x="9" y="2" width="5" height="5" rx="1"/><rect x="2" y="9" width="5" height="5" rx="1"/><rect x="9" y="9" width="5" height="5" rx="1"/></svg>
+      </div>
+      <span class="brand-name">Data Migration Calendar</span>
+    </div>
+
+    <div class="form-section">
+      <label class="form-label" for="proj-name">Customer / project name</label>
+      <input class="form-input" id="proj-name" type="text" placeholder="e.g. Acme Corp" oninput="render()" />
+    </div>
+
+    <div class="form-section" style="flex:1;display:flex;flex-direction:column;min-height:0;">
+      <div class="milestones-header">
+        <span class="section-title">Milestones</span>
+        <button class="add-btn" id="add-btn" onclick="addMilestone()">+ Add</button>
+      </div>
+      <div class="milestone-list" id="milestone-list"></div>
+    </div>
+
+    <div class="sidebar-footer">
+      <button class="share-btn" onclick="generateLink()">
+        <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="13" cy="3" r="1.5"/><circle cx="3" cy="8" r="1.5"/><circle cx="13" cy="13" r="1.5"/><line x1="4.5" y1="7" x2="11.5" y2="4"/><line x1="4.5" y1="9" x2="11.5" y2="12"/></svg>
+        Generate shareable link
+      </button>
+      <div class="link-box" id="link-box">
+        <div class="link-row">
+          <input class="link-input" id="link-input" type="text" readonly />
+          <button class="copy-btn" id="copy-btn" onclick="copyLink()">Copy</button>
+        </div>
+        <p class="link-hint">Paste this into Rocketlane. Anyone who opens it sees the calendar pre-loaded and ready to edit.</p>
+      </div>
+    </div>
+  </aside>
+
+  <main class="main">
+    <div class="loaded-banner" id="loaded-banner">
+      ✓ Calendar loaded from shared link — edit any milestones and regenerate the link to share updates.
+    </div>
+    <div class="cal-header">
+      <div class="cal-project" id="cal-project">Data Migration Calendar</div>
+    </div>
+    <div id="calendar-body"></div>
+    <div id="legend-body"></div>
+  </main>
+</div>
+
+<script>
+const COLORS = [
+  {fill:'#2471a3'}, {fill:'#1e8449'}, {fill:'#c0392b'},
+  {fill:'#7d3c98'}, {fill:'#d4ac0d'}, {fill:'#ca6f1e'},
+  {fill:'#117a8b'}, {fill:'#922b21'}, {fill:'#1d6a39'},
+];
+const MONTHS = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+const DAYS = ['Su','Mo','Tu','We','Th','Fr','Sa'];
+
+let milestones = [], idCtr = 0;
+
+function pad(n){ return String(n).padStart(2,'0'); }
+function fmtDate(d){ return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`; }
+function addDays(d,n){ const r=new Date(d); r.setDate(r.getDate()+n); return r; }
+function esc(s){ return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+function parseDate(s){ return s ? new Date(s+'T00:00:00') : null; }
+
+// Expand a milestone into all dates it covers (start..end inclusive)
+function expandDates(m){
+  if(!m.start) return [];
+  const s = parseDate(m.start);
+  const e = m.end && m.end >= m.start ? parseDate(m.end) : s;
+  const dates = [];
+  let cur = new Date(s);
+  while(cur <= e){ dates.push(fmtDate(cur)); cur = addDays(cur,1); }
+  return dates;
+}
+
+// ── URL encoding ──
+function encodeState(){
+  const s={
+    n: document.getElementById('proj-name').value.trim(),
+    m: milestones.filter(m=>m.label.trim()&&m.start).map(m=>({l:m.label,s:m.start,e:m.end||'',c:m.colorIdx}))
+  };
+  return btoa(encodeURIComponent(JSON.stringify(s)));
+}
+function decodeState(enc){
+  try{ return JSON.parse(decodeURIComponent(atob(enc))); }catch(e){ return null; }
+}
+function loadFromUrl(){
+  const p = new URLSearchParams(window.location.search);
+  const data = p.get('s');
+  if(!data) return false;
+  const s = decodeState(data);
+  if(!s) return false;
+  document.getElementById('proj-name').value = s.n||'';
+  milestones = (s.m||[]).map((m,i)=>({id:idCtr++,label:m.l,start:m.s,end:m.e||'',colorIdx:m.c??i}));
+  return true;
+}
+function generateLink(){
+  const encoded = encodeState();
+  const url = `${window.location.origin}${window.location.pathname}?s=${encoded}`;
+  document.getElementById('link-input').value = url;
+  document.getElementById('link-box').classList.add('visible');
+  const btn = document.getElementById('copy-btn');
+  btn.classList.remove('copied'); btn.textContent='Copy';
+}
+function copyLink(){
+  navigator.clipboard.writeText(document.getElementById('link-input').value).then(()=>{
+    const btn=document.getElementById('copy-btn');
+    btn.textContent='Copied!'; btn.classList.add('copied');
+    setTimeout(()=>{ btn.textContent='Copy'; btn.classList.remove('copied'); },2000);
+  });
+}
+
+// ── Sidebar ──
+function renderSidebar(){
+  const list = document.getElementById('milestone-list');
+  list.innerHTML = '';
+  milestones.forEach((m,i)=>{
+    const c = COLORS[m.colorIdx%COLORS.length];
+    const el = document.createElement('div');
+    el.className = 'milestone-item';
+    el.innerHTML=`
+      <div class="milestone-item-header">
+        <span class="mil-color" style="background:${c.fill}"></span>
+        <input class="mil-label-input" type="text" value="${esc(m.label)}" placeholder="Milestone name"
+          oninput="milestones[${i}].label=this.value;render()"/>
+        <button class="mil-remove" onclick="removeMilestone(${i})">×</button>
+      </div>
+      <div class="date-range-row">
+        <div class="date-col">
+          <span class="mil-date-label">Start date</span>
+          <input class="mil-date-input" type="date" value="${m.start}"
+            oninput="milestones[${i}].start=this.value;render()"/>
+        </div>
+        <div class="date-col">
+          <span class="mil-date-label">End date (optional)</span>
+          <input class="mil-date-input" type="date" value="${m.end}"
+            oninput="milestones[${i}].end=this.value;render()"/>
+        </div>
+      </div>
+      <div class="range-hint">Leave end date empty for a single day</div>`;
+    list.appendChild(el);
+  });
+  document.getElementById('add-btn').disabled = milestones.length >= 9;
+}
+
+function addMilestone(){
+  if(milestones.length>=9) return;
+  milestones.push({id:idCtr++,label:'',start:'',end:'',colorIdx:milestones.length%COLORS.length});
+  renderSidebar(); render();
+}
+function removeMilestone(i){
+  milestones.splice(i,1);
+  milestones.forEach((m,j)=>m.colorIdx=j%COLORS.length);
+  renderSidebar(); render();
+}
+
+// ── Calendar render ──
+function render(){
+  document.getElementById('link-box').classList.remove('visible');
+  const name = document.getElementById('proj-name').value.trim();
+  document.getElementById('cal-project').textContent = name ? `Data Migration Calendar — ${name}` : 'Data Migration Calendar';
+
+  const valid = milestones.filter(m=>m.label.trim()&&m.start);
+  const cb = document.getElementById('calendar-body');
+  const lb = document.getElementById('legend-body');
+
+  if(!valid.length){
+    cb.innerHTML='<div class="empty-state"><p>Add milestone dates to see your calendar</p></div>';
+    lb.innerHTML=''; return;
+  }
+
+  // Build a map: date -> [{milestone, position: 'start'|'mid'|'end'|'single'}]
+  const dateMap = {}; // date -> array of {m, pos}
+
+  valid.forEach(m=>{
+    const dates = expandDates(m);
+    if(!dates.length) return;
+    dates.forEach((d,idx)=>{
+      if(!dateMap[d]) dateMap[d]=[];
+      let pos;
+      if(dates.length===1) pos='single';
+      else if(idx===0) pos='start';
+      else if(idx===dates.length-1) pos='end';
+      else pos='mid';
+      dateMap[d].push({m, pos});
+    });
+  });
+
+  // Determine month range
+  const allStartDates = valid.map(m=>parseDate(m.start));
+  const allEndDates = valid.map(m=>m.end&&m.end>=m.start?parseDate(m.end):parseDate(m.start));
+  const minD = new Date(Math.min(...allStartDates));
+  const maxD = new Date(Math.max(...allEndDates));
+  const todayStr = fmtDate(new Date());
+
+  let html = '<div class="months-grid">';
+  let cur = new Date(minD.getFullYear(), minD.getMonth(), 1);
+  const endMonth = new Date(maxD.getFullYear(), maxD.getMonth(), 1);
+
+  while(cur <= endMonth){
+    const yr=cur.getFullYear(), mo=cur.getMonth();
+    const fd=new Date(yr,mo,1).getDay(), dim=new Date(yr,mo+1,0).getDate();
+    html+=`<div class="month-card"><div class="month-name">${MONTHS[mo]} ${yr}</div>`;
+    html+='<div class="day-names">'+DAYS.map(d=>`<div class="day-name-cell">${d}</div>`).join('')+'</div>';
+    html+='<div class="days-grid">';
+    for(let i=0;i<fd;i++) html+='<div class="day-cell"></div>';
+
+    for(let d=1;d<=dim;d++){
+      const key=`${yr}-${pad(mo+1)}-${pad(d)}`;
+      const entries=dateMap[key];
+      const isToday=key===todayStr;
+
+      if(entries&&entries.length){
+        const tooltipLines = entries.map(e=>{
+          const hasRange = e.m.end && e.m.end !== e.m.start;
+          if(hasRange){
+            const s=parseDate(e.m.start).toLocaleDateString('en-CA',{month:'short',day:'numeric'});
+            const en=parseDate(e.m.end).toLocaleDateString('en-CA',{month:'short',day:'numeric',year:'numeric'});
+            return `${e.m.label} (${s} – ${en})`;
+          }
+          return e.m.label;
+        }).join('&#10;');
+
+        if(entries.length===1){
+          const e=entries[0];
+          const c=COLORS[e.m.colorIdx%COLORS.length];
+          let cls='day-cell has-milestone';
+          if(e.pos==='single') cls+=' range-single';
+          else if(e.pos==='start') cls+=' range-start';
+          else if(e.pos==='mid') cls+=' range-mid';
+          else if(e.pos==='end') cls+=' range-end';
+          html+=`<div class="${cls}" style="background:${c.fill}">${d}<span class="mil-tooltip">${tooltipLines}</span></div>`;
+        } else {
+          // Multiple milestones on this day — split cell vertically
+          const segs = entries.map(e=>{
+            const c=COLORS[e.m.colorIdx%COLORS.length];
+            return `<div class="multi-seg" style="background:${c.fill}"></div>`;
+          }).join('');
+          html+=`<div class="day-cell multi has-milestone">
+            <div class="multi-stack">${segs}</div>
+            <span style="position:absolute;z-index:2;color:#fff;font-size:10px;font-weight:500;pointer-events:none;">${d}</span>
+            <span class="mil-tooltip">${tooltipLines}</span>
+          </div>`;
+        }
+      } else {
+        html+=`<div class="day-cell${isToday?' today':''}">${d}</div>`;
+      }
+    }
+    html+='</div></div>';
+    cur.setMonth(cur.getMonth()+1);
+  }
+  html+='</div>';
+  cb.innerHTML=html;
+
+  // Legend
+  let leg='<div class="legend"><div class="legend-title">Milestones</div>';
+  valid.forEach(m=>{
+    const c=COLORS[m.colorIdx%COLORS.length];
+    const s=parseDate(m.start).toLocaleDateString('en-CA',{weekday:'short',month:'long',day:'numeric',year:'numeric'});
+    let dateStr=s;
+    if(m.end&&m.end>m.start){
+      const e=parseDate(m.end).toLocaleDateString('en-CA',{weekday:'short',month:'long',day:'numeric',year:'numeric'});
+      dateStr=`${s} – ${e}`;
+    }
+    leg+=`<div class="legend-item">
+      <span class="legend-dot" style="background:${c.fill}"></span>
+      <span class="legend-text">${esc(m.label)}</span>
+      <span class="legend-dates">${dateStr}</span>
+    </div>`;
+  });
+  leg+='</div>';
+  lb.innerHTML=leg;
+}
+
+// ── Init ──
+(function init(){
+  const fromUrl = loadFromUrl();
+  if(!fromUrl){
+    const today = new Date();
+    [
+      'Payment Migration Export',
+      'Initial Import',
+      'Secondary Import',
+      'Go Live in SmartRec',
+      'Last Billing Day in Previous Software',
+      'First Billing Day in SmartRec',
+      'Parallel Operations',
+    ].forEach((label,i)=>{
+      milestones.push({id:idCtr++, label, start:fmtDate(addDays(today,i*14)), end:'', colorIdx:i%COLORS.length});
+    });
+  } else {
+    document.getElementById('loaded-banner').classList.add('visible');
+  }
+  renderSidebar(); render();
+})();
+</script>
+</body>
+</html>
