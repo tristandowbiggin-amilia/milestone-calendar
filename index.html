@@ -41,6 +41,7 @@
   .add-btn { font-size: 11px; font-weight: 500; color: var(--ink2); background: none; border: 1px solid var(--paper3); border-radius: var(--radius); padding: 4px 10px; cursor: pointer; transition: all 0.15s; }
   .add-btn:hover { background: var(--paper3); }
   .add-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+  .header-actions { display: flex; gap: 6px; }
 
   .milestone-list { display: flex; flex-direction: column; gap: 8px; overflow-y: auto; }
   .milestone-item { background: var(--paper); border: 1px solid var(--paper3); border-radius: var(--radius); padding: 10px 12px; flex-shrink: 0; }
@@ -132,7 +133,10 @@
     <div class="form-section" style="flex:1;display:flex;flex-direction:column;min-height:0;">
       <div class="milestones-header">
         <span class="section-title">Milestones</span>
-        <button class="add-btn" id="add-btn" onclick="addMilestone()">+ Add</button>
+        <div class="header-actions">
+          <button class="add-btn" id="sort-btn" onclick="sortMilestones()" title="Reorder milestones from earliest to latest start date">Sort by date</button>
+          <button class="add-btn" id="add-btn" onclick="addMilestone()">+ Add</button>
+        </div>
       </div>
       <div class="milestone-list" id="milestone-list"></div>
     </div>
@@ -265,6 +269,25 @@ function renderSidebar(){
 function addMilestone(){
   if(milestones.length>=9) return;
   milestones.push({id:idCtr++,label:'',start:'',end:'',colorIdx:milestones.length%COLORS.length});
+  renderSidebar(); render();
+}
+// Reorder milestones chronologically (earliest start first, then earliest end).
+// Milestones without a start date stay at the bottom in their current order.
+// Each milestone keeps its own color so the calendar looks the same after sorting.
+function sortMilestones(){
+  const endKey = m => (m.end && m.end >= m.start) ? m.end : m.start;
+  const indexed = milestones.map((m,i)=>({m,i}));
+  indexed.sort((a,b)=>{
+    const as = a.m.start, bs = b.m.start;
+    if(!as && !bs) return a.i - b.i;
+    if(!as) return 1;
+    if(!bs) return -1;
+    if(as !== bs) return as < bs ? -1 : 1;
+    const ae = endKey(a.m), be = endKey(b.m);
+    if(ae !== be) return ae < be ? -1 : 1;
+    return a.i - b.i;
+  });
+  milestones = indexed.map(x=>x.m);
   renderSidebar(); render();
 }
 function removeMilestone(i){
