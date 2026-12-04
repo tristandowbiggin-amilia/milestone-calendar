@@ -22,7 +22,8 @@
   *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
   html, body { min-height: 100vh; background: var(--paper); color: var(--ink); font-family: var(--font-body); font-size: 15px; }
   .app { display: grid; grid-template-columns: 360px 1fr; min-height: 100vh; }
-  .sidebar { background: var(--paper2); border-right: 1px solid var(--line); padding: 2.5rem 2rem; display: flex; flex-direction: column; }
+  /* Sticky + full-height so a long milestone list scrolls inside the sidebar and the share button stays visible */
+  .sidebar { background: var(--paper2); border-right: 1px solid var(--line); padding: 2.5rem 2rem; display: flex; flex-direction: column; position: sticky; top: 0; height: 100vh; }
   .main { padding: 2.5rem 2.5rem; overflow-y: auto; }
 
   .brand { display: flex; align-items: center; gap: 10px; margin-bottom: 2.5rem; }
@@ -173,7 +174,12 @@ const COLORS = [
   {fill:'#2471a3'}, {fill:'#1e8449'}, {fill:'#c0392b'},
   {fill:'#7d3c98'}, {fill:'#d4ac0d'}, {fill:'#ca6f1e'},
   {fill:'#117a8b'}, {fill:'#922b21'}, {fill:'#1d6a39'},
+  {fill:'#34495e'}, {fill:'#c2185b'}, {fill:'#5d4037'},
+  {fill:'#3f51b5'}, {fill:'#558b2f'}, {fill:'#00695c'},
+  {fill:'#e64a19'}, {fill:'#0288d1'}, {fill:'#6a1b9a'},
+  {fill:'#827717'}, {fill:'#ec407a'},
 ];
+const MAX_MILESTONES = 20;
 const MONTHS = ['January','February','March','April','May','June','July','August','September','October','November','December'];
 const DAYS = ['Su','Mo','Tu','We','Th','Fr','Sa'];
 
@@ -263,11 +269,11 @@ function renderSidebar(){
       <div class="range-hint">Leave end date empty for a single day</div>`;
     list.appendChild(el);
   });
-  document.getElementById('add-btn').disabled = milestones.length >= 9;
+  document.getElementById('add-btn').disabled = milestones.length >= MAX_MILESTONES;
 }
 
 function addMilestone(){
-  if(milestones.length>=9) return;
+  if(milestones.length>=MAX_MILESTONES) return;
   milestones.push({id:idCtr++,label:'',start:'',end:'',colorIdx:milestones.length%COLORS.length});
   renderSidebar(); render();
 }
